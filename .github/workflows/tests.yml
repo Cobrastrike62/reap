@@ -7,8 +7,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ['3.9', '3.12']
+        include:
+          # setup-python has no Python 3.9 build for Ubuntu 26.04.
+          - os: ubuntu-24.04
+            python: '3.9'
+          - os: ubuntu-latest
+            python: '3.12'
+          - os: windows-latest
+            python: '3.9'
+          - os: windows-latest
+            python: '3.12'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -54,10 +62,19 @@ jobs:
       - run: python -m pytest -q
         env:
           REAP_NATIVE_BINARY: native-agent/dist/${{ matrix.binary }}
-      - name: Verify prepared wheel without a compiler or source checkout
+      - name: Create the ready-to-install source ZIP
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.binary == 'reap-agent-linux-amd64'
+        run: python native-agent/package_release.py --output dist
+      - name: Verify prepared downloads without a compiler or source checkout
         run: |
           python -m pip wheel --no-deps . --wheel-dir dist
           python tests/verify_prepared_release.py dist
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.binary == 'reap-agent-linux-amd64'
+        with:
+          name: reap-ready
+          path: dist/*-ready.zip
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.os }}

@@ -17,7 +17,8 @@ def main():
     if len(wheels) != 1:
         raise SystemExit('Expected exactly one Reap wheel in the download directory')
     with tempfile.TemporaryDirectory(prefix='reap-installed-') as directory:
-        root = Path(directory)
+        # Windows runners can supply TEMP as a short path, while venv resolves it.
+        root = Path(directory).resolve()
         # Reuse installed runtime dependencies, but force Reap itself into this venv.
         venv.EnvBuilder(system_site_packages=True, with_pip=True).create(root / 'venv')
         python = root / 'venv' / ('Scripts/python.exe' if sys.platform == 'win32' else 'bin/python')
@@ -38,8 +39,8 @@ import sys
 import reap
 from reap.agent import create_agent, load_agent_profile, prepare_bundle
 
-environment = Path(__file__).parent
-assert environment / 'venv' in Path(reap.__file__).parents, reap.__file__
+environment = Path(__file__).resolve().parent
+assert environment / 'venv' in Path(reap.__file__).resolve().parents, reap.__file__
 root = environment / sys.argv[1]
 root.mkdir()
 os.environ['PATH'] = str(root / 'no-compiler')
@@ -55,7 +56,8 @@ for target, platform, arch in [('linux', 'linux', 'amd64'), ('linux-arm64', 'lin
     size = struct.unpack('!I', data[-4:])[0]
     config = json.loads(data[-12-size:-12])
     assert config['connect'] == '127.0.0.1' and config['port'] == 7443
-    assert load_agent_profile(profile.name, state_dir=root / 'private').output == output
+    saved_output = load_agent_profile(profile.name, state_dir=root / 'private').output
+    assert saved_output.samefile(output), (saved_output, output)
     kit = prepare_bundle(root / (platform + '-' + arch), implementation='native', platform=platform, arch=arch)
     manifest = json.loads((kit / 'manifest.json').read_text())
     assert manifest['build_version'] == reap.__version__, manifest

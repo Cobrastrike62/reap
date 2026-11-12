@@ -9,13 +9,17 @@ usage() {
   cat <<'EOF'
 reap installer
 
-Prepared Reap releases include ready-to-use agents. You do not need Go.
-After installation, run reap, then type agent for guided setup.
+The default install creates .venv. From the Reap folder, start it with:
+  .venv/bin/reap --db lab.reap.db
+
+With --pipx, use reap --db lab.reap.db instead. For the one-file agent,
+install from a ready download, then type agent at the reap> prompt.
+No Go installation is needed. See README.md for the download steps.
 
   bash install.sh [flags]
 
 Flags (choose one backend flag: --db, --win or --full; the last one wins):
-  --pipx           editable `reap` on the current user's PATH (no venv activation)
+  --pipx           make reap available from any folder for the current user
   --db             + DB login backends (mysql / postgres / mongo / mssql)
   --win            + Windows/AD backends (SMB + pass-the-hash + GPP decrypt)
   --full           + all optional backends (db + win)
